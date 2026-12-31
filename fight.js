@@ -65,7 +65,8 @@ function pose(f, time) {
   else if (f.act === 'stun') { P.sx = -.42; P.R = [-.35, -.6, -.5]; P.L = [-.35, .6, -.5]; P.lR = [-.2, .5]; P.lL = [.15, .4]; P.hdx = -.25; }
   else if (f.act === 'lose') { P.roll = -1.5; P.hip = .2; P.R = [-.3, -1, -.2]; P.L = [-.3, 1, -.2]; P.lR = [-.1, .2]; P.lL = [-.25, .3]; }
   else if (f.act === 'win') { P.R = [-3, -.15, -.1]; P.L = [-.1, .4, -1.7]; P.hip = .93 + Math.abs(Math.sin(time * 5)) * .05; P.lR = [0, .05]; P.lL = [0, .05]; P.sx = -.05; P.front = 1; }
-  if (f.view) { P.R = [.05, -.16, -.22]; P.L = [.05, .16, -.22]; P.lR = [0, .03]; P.lL = [0, .03]; P.sx = 0; P.hip = .92; }
+  if (f.view && f.skin === 'astral') { P.R = [-.95, .50, -1.75]; P.L = [-.80, -.50, -1.85]; P.lR = [.02, .03]; P.lL = [-.02, .03]; P.sx = -.04; P.hip = .92; P.lR[0] = 0; }
+  else if (f.view) { P.R = [.05, -.16, -.22]; P.L = [.05, .16, -.22]; P.lR = [0, .03]; P.lL = [0, .03]; P.sx = 0; P.hip = .92; }
   return P;
 }
 function draw(o, f, time, dt, yaw) {
@@ -76,7 +77,7 @@ function draw(o, f, time, dt, yaw) {
   for (const [n, a, l] of [['R', P.R, P.lR], ['L', P.L, P.lL]]) { J['sh' + n].rotation.x = e('a' + n, a[0], 30); J['sh' + n].rotation.z = e('b' + n, a[1], 30); J['el' + n].rotation.x = e('c' + n, a[2], 30); J['hp' + n].rotation.x = e('d' + n, l[0], 26); J['kn' + n].rotation.x = e('k' + n, l[1], 26); }
   if (!o.shield) { o.shield = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 18, 0, Math.PI * 2, 0, Math.PI), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })); o.shield.scale.set(.85, 1.25, .85); o.shield.position.y = 1.12; o.g.add(o.shield); }
   { const on = f.act === 'block', m = o.shield.material; o.shield.visible = on; if (on) { m.color.set(f.gd < 35 ? '#ff4a5e' : SKINS[f.skin].a); m.opacity = .2 + .1 * Math.sin(time * 12) + o.flash * .5; } }
-  if (o.g.userData.halo) o.g.userData.halo.rotation.z = time * 1.2;
+  { const u = o.g.userData; if (u.wings) { const op = c.wing = (c.wing || 0) + (((f.act === 'skill' || f.act === 'ult' || f.act === 'win') ? 1 : 0) - (c.wing || 0)) * Math.min(1, dt * 7); u.wings.forEach(w => { const { s, i } = w.userData; w.rotation.z = -s * (.45 + i * (.2 + op * .17) + op * .12 + Math.sin(time * 2.2 + i * .5) * .03); w.position.z = -.24 - op * .05; w.scale.setScalar(.82 + op * .42); }); u.crown.visible = f.act === 'ult'; if (u.crown.visible) { u.crown.rotation.y = time * 1.5; u.crown.scale.setScalar(f.film ? Math.max(.01, Math.min(1, (f.t + CINE - 70) / 45)) : 1); } u.pulse.emissiveIntensity = f.act === 'ult' ? 2.6 : .85 + .45 * Math.sin(time * 2.4) + op * .9 + o.flash * 2; } }
   if (o.gone) o.g.visible = false;
   o.sh.position.set(o.x, .08, 0); o.sh.scale.setScalar(Math.max(.4, 1 - o.y * .3)); o.flash = Math.max(0, o.flash - dt * 6);
   const blink = 0; for (const m of o.mats) m.emissive.setRGB(o.flash + blink, o.flash + blink * .9, o.flash + blink * .3);
@@ -410,7 +411,7 @@ function frame(dt) {
   if (G) {
     const p = G.S.p; p.forEach((f, i) => { if (stage[i]) draw(stage[i], f, time, dt); const b = brollies[i], on = f.act === 'ult' && f.skin === 'normal'; b.visible = on; if (on) { b.position.set(stage[i].x, 2.55 + f.y, 0); b.rotation.set(.25, time * 20, .2); } }); drawShots(G.S.shots, time, dt); hud(dt);
     const sep = Math.abs(p[0].x - p[1].x), w = Math.max(3.7, sep + 1.9), h = Math.max(3.5, w / cam.aspect, 2.8 + Math.max(p[0].y, p[1].y) * .7); d = h / 2 / tan; lx = (p[0].x + p[1].x) / 2; ly = (land ? .27 : .06) * h;
-  } else { if (stage[0]) draw(stage[0], { x: 0, y: 0, act: 'idle', t: 0, face: 1, view: 1, inv: 0 }, time, dt, .25 + Math.sin(time * .7) * .5); const h = land ? 3.1 : 3; d = h / 2 / tan; ly = 1.15; lx = land ? h * cam.aspect * .26 : 0; }
+  } else { if (stage[0]) draw(stage[0], { x: 0, y: 0, act: 'idle', t: 0, face: 1, view: 1, skin: S.skin }, time, dt, .25 + Math.sin(time * .7) * .5); const h = land ? 3.1 : 3; d = h / 2 / tan; ly = 1.15; lx = land ? h * cam.aspect * .26 : 0; }
   const k = Math.min(1, dt * 6); camL.x += (lx - camL.x) * k; camL.y += (ly - camL.y) * k; camP.set(camL.x, camP.y + (ly + .35 - camP.y) * k, camP.z + (d - camP.z) * k); cam.position.copy(camP); shake = Math.max(0, shake - dt); if (!calm) { cam.position.x += rnd(-1, 1) * shake * .3; cam.position.y += rnd(-1, 1) * shake * .3; } cam.lookAt(camL.x, camL.y, 0);
   runFx(dt);
   cam.updateMatrixWorld(); for (let i = pops.length - 1; i >= 0; i--) { const q = pops[i]; q.t += dt; if (q.t > q.life) { q.e.remove(); pops.splice(i, 1); continue; } pv.set(q.x, q.y + q.t * .7, 0).project(cam); q.e.style.transform = `translate(${(pv.x + 1) / 2 * W}px,${(1 - pv.y) / 2 * H}px) translate(-50%,-50%) scale(${Math.min(1, .5 + q.t * 6)})`; q.e.style.opacity = Math.min(1, (q.life - q.t) * 4); }

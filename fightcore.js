@@ -46,7 +46,7 @@ const FIGHTERS = {
     { n: 'ก้าวข้ามมิติ', d: 'วาร์ปไปโผล่ด้านหลังแล้วโจมตี', cd: 430, len: 38, pose: 'slash' }],
     ult: { n: 'สองโลกชนกัน', d: 'ลากโลกอีกใบมาชน ระเบิดระดับจักรวาล', line: 'โลกเดียวมันไม่พอ', len: 70 } },
 };
-if (typeof SKINS !== 'undefined') SKINS.astral = { n: 'จ้าวดารามรกต', a: '#4dffa6', b: '#0b9e58', core: '#eafff3' }, SKINS.maid = { n: 'เมดพายุฝุ่น', a: '#8fe3ff', b: '#ff8fc4', core: '#ffffff' }, SKINS.volt = { n: 'นักล่าอัสนี', a: '#b6ff2e', b: '#21c46b', core: '#f6ffe0' }, SKINS.duo = { n: 'ทิวาราตรี', a: '#ffc93c', b: '#4a5cff', core: '#ffffff' }, SKINS.chef = { n: 'เชฟกระทะเพลิง', a: '#ffb02e', b: '#ff4a1a', core: '#fff3c4' };
+if (typeof SKINS !== 'undefined') SKINS.astral = { n: 'จักรพรรดิคริสตัล', a: '#4dffa6', b: '#0b9e58', core: '#eafff3' }, SKINS.maid = { n: 'เมดพายุฝุ่น', a: '#8fe3ff', b: '#ff8fc4', core: '#ffffff' }, SKINS.volt = { n: 'นักล่าอัสนี', a: '#b6ff2e', b: '#21c46b', core: '#f6ffe0' }, SKINS.duo = { n: 'ทิวาราตรี', a: '#ffc93c', b: '#4a5cff', core: '#ffffff' }, SKINS.chef = { n: 'เชฟกระทะเพลิง', a: '#ffb02e', b: '#ff4a1a', core: '#fff3c4' };
 const Core = (() => {
   const fighter = (skin, x, face) => ({ skin, x, y: 0, vx: 0, vy: 0, face, hp: RULE.hp, act: 'idle', t: 0, ci: 0, si: 0, stun: 0, chain: 0, ct: 0, gd: 100, cd: [0, 0], ult: 0, prev: 0, buf: 0, bt: 0, fast: 0, walk: 0, hits: 0, ht: 0 });
   const make = (a, b) => ({ f: 0, phase: 'intro', pt: 100, round: 1, time: RULE.time, w: [0, 0], win: -1, p: [fighter(a, -1.7, 1), fighter(b, 1.7, -1)], shots: [], ev: [], id: 1, cine: null });
