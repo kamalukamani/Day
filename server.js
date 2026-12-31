@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const FILES = { '/': 'index.html', '/index.html': 'index.html', '/face.js': 'face.js', '/balance.js': 'balance.js', '/hero.js': 'hero.js', '/world.js': 'world.js', '/game.js': 'game.js', '/fight': 'fight.html', '/fight.html': 'fight.html', '/fight.js': 'fight.js', '/fightcore.js': 'fightcore.js' };
-const SKINS = ['normal', 'ink', 'marshal', 'neon'], SLOTS = ['glove', 'neck', 'cape', 'boots'], LIMIT = 200;
+const SKINS = ['normal', 'ink', 'marshal', 'neon', 'chef', 'volt', 'duo'], SLOTS = ['glove', 'neck', 'cape', 'boots'], LIMIT = 200;
 
 let pool = null; const memory = new Map(), fighters = new Map();
 async function openDb() {

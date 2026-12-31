@@ -16,7 +16,7 @@ const FIGHTERS = {
   ink: { style: 'ไวและหลอกล่อ', skills: [
     { n: 'ตวัดหมึก', d: 'ฟันไกลด้วยพู่กันหมึก', cd: 270, len: 32, pose: 'slash' },
     { n: 'เงาหมึก', d: 'วาร์ปไปตีข้างหลัง', cd: 450, len: 40, pose: 'slash' }],
-    ult: { n: 'หมึกม่วงดับสูญ', d: 'รวมหมึกขาวกับดำเป็นลูกพลังม่วง', line: "Nah I'd Weeb", len: 64 } },
+    ult: { n: 'หมึกม่วงดับสูญ', d: 'รวมดาวหมึกขาวกับม่วงเป็นลูกพลังยักษ์', line: "Nah I'd Weeb", len: 64 } },
   marshal: { style: 'หนักและอึด', skills: [
     { n: 'ปืนใหญ่', d: 'ยิงถล่มจุดที่ศัตรูยืน', cd: 410, len: 34, pose: 'up' },
     { n: 'กองทัพบุก', d: 'พุ่งชน ไม่ชะงักระหว่างพุ่ง', cd: 480, len: 38, pose: 'dash' }],
@@ -25,7 +25,20 @@ const FIGHTERS = {
     { n: 'คลื่นเสียง', d: 'กระแทกรอบตัว', cd: 300, len: 32, pose: 'burst' },
     { n: 'เลเซอร์เบส', d: 'ยิงลำแสงยาวทั้งฉาก', cd: 480, len: 54, pose: 'cast' }],
     ult: { n: 'ดรอปสุดท้าย', d: 'เบสกระแทก 4 จังหวะ แล้วตัวเองเร็วขึ้น', line: 'ดรอปเบส!', len: 62 } },
+  chef: { style: 'สายไฟ ดุดันระยะประชิด', skills: [
+    { n: 'ผัดไฟแดง', d: 'สะบัดกระทะพ่นไฟใส่ตรงหน้า', cd: 280, len: 34, pose: 'slash' },
+    { n: 'กระทะบิน', d: 'ปากระทะ ตีทั้งขาไปและขากลับ', cd: 360, len: 28, pose: 'throw' }],
+    ult: { n: 'ต้มยำจักรวาล', d: 'ปรุงหม้อยักษ์ แล้วส่งกุ้งเพลิงพุ่งชน', line: 'เสิร์ฟร้อนๆ!', len: 60 } },
+  volt: { style: 'ไวที่สุด โฉบเข้าโฉบออก', skills: [
+    { n: 'พุ่งอัสนี', d: 'แล่นทะลุศัตรูไปโผล่ข้างหลัง', cd: 360, len: 28, pose: 'dash' },
+    { n: 'หอกอัสนี', d: 'ขว้างหอกสายฟ้าเร็วจัด', cd: 330, len: 28, pose: 'throw' }],
+    ult: { n: 'มังกรพันอัสนี', d: 'เรียกมังกรพายุ แล้วโฉบฟันรอบทิศ', line: 'กะพริบตาก็จบแล้ว', len: 62 } },
+  duo: { style: 'สองหัว กลางวันกับกลางคืน', skills: [
+    { n: 'ดวงตะวัน', d: 'หัวกลางวันปล่อยลูกไฟลอยช้า', cd: 250, len: 32, pose: 'cast' },
+    { n: 'เสี้ยวจันทร์', d: 'หัวกลางคืนฟันจันทร์รอบตัว', cd: 320, len: 30, pose: 'burst' }],
+    ult: { n: 'สุริยุปราคา', d: 'จับดวงอาทิตย์ชนดวงจันทร์', line: 'กลางวันก็โดน กลางคืนก็โดน!', len: 66 } },
 };
+if (typeof SKINS !== 'undefined') SKINS.volt = { n: 'นักล่าอัสนี', a: '#b6ff2e', b: '#21c46b', core: '#f6ffe0' }, SKINS.duo = { n: 'ทิวาราตรี', a: '#ffc93c', b: '#4a5cff', core: '#ffffff' }, SKINS.chef = { n: 'เชฟกระทะเพลิง', a: '#ffb02e', b: '#ff4a1a', core: '#fff3c4' };
 const Core = (() => {
   const fighter = (skin, x, face) => ({ skin, x, y: 0, vx: 0, vy: 0, face, hp: RULE.hp, act: 'idle', t: 0, ci: 0, si: 0, stun: 0, chain: 0, ct: 0, gd: 100, cd: [0, 0], ult: 0, prev: 0, buf: 0, bt: 0, fast: 0, walk: 0, hits: 0, ht: 0 });
   const make = (a, b) => ({ f: 0, phase: 'intro', pt: 100, round: 1, time: RULE.time, w: [0, 0], win: -1, p: [fighter(a, -1.7, 1), fighter(b, 1.7, -1)], shots: [], ev: [], id: 1, cine: null });
@@ -62,6 +75,12 @@ const Core = (() => {
     else if (k === 'ink1') { if (at(8)) { E(S, 'blink', a.x, 1, { i }); const side = a.x < v.x ? 1 : -1; let nx = v.x + side * .85; if (Math.abs(nx) > RULE.wall) nx = v.x - side * .85; a.x = nx; a.y = v.y; a.vy = 0; a.face = v.x >= a.x ? 1 : -1; E(S, 'blink', a.x, 1, { i }); } if (at(20) && near(S, i, 1.5)) hurt(S, 1 - i, 118, { stun: 34, kx: .07, big: 1 }); }
     else if (k === 'marshal0' && at(12)) { shot(S, i, { k: 'shell', x: clampX(v.x), y: 7, vx: 0, vy: 0, life: 60 }); E(S, 'order', a.x, 2, { i }); }
     else if (k === 'marshal1') { if (a.t > 7 && a.t < 30) { a.vx = a.face * .16; if (!a.did && near(S, i, 1.1, .5)) { a.did = 1; hurt(S, 1 - i, 66, { stun: 28, kx: .15, ky: .06, dir: a.face, big: 1 }); } } }
+    else if (k === 'chef0') { for (const n of [10, 16]) if (at(n)) { if (n === 10) E(S, 'fire', a.x, 1.1, { i, f: a.face }); if (near(S, i, 2.35)) hurt(S, 1 - i, n === 10 ? 44 : 62, { stun: 28, kx: n === 10 ? .02 : .09, w: .6, big: 1 }); } }
+    else if (k === 'chef1' && at(11)) { shot(S, i, { k: 'wok', x: a.x + a.face * .5, y: 1.15, vx: a.face * .15, vy: 0, life: 90 }); E(S, 'throw', a.x, 1.4, { i }); }
+    else if (k === 'volt0' && at(7)) { const x0 = a.x, d = (v.x - a.x) * a.face, on = d > -.2 && d < 3.4 && Math.abs(v.y - a.y) < 1.4; if (on) { hurt(S, 1 - i, 58, { stun: 24, kx: .05, dir: a.face, big: 1 }); a.x = clampX(v.x + a.face * .95); } else a.x = clampX(a.x + a.face * 2.6); a.vx = 0; E(S, 'zap', x0, 1, { i, to: +a.x.toFixed(2) }); }
+    else if (k === 'volt1' && at(10)) { shot(S, i, { k: 'spear', x: a.x + a.face * .6, y: 1.2, vx: a.face * .21, vy: 0, life: 50 }); E(S, 'throw', a.x, 1.4, { i }); }
+    else if (k === 'duo0' && at(13)) { shot(S, i, { k: 'sun', x: a.x + a.face * .8, y: 1.15, vx: a.face * .115, vy: 0, life: 80 }); E(S, 'cast', a.x, 1, { i }); }
+    else if (k === 'duo1' && at(11)) { E(S, 'moon', a.x, 1.1, { i }); if (Math.abs(v.x - a.x) < 2.2 && Math.abs(v.y - a.y) < 1.6) hurt(S, 1 - i, 122, { stun: 30, kx: .1, ky: .05, big: 1 }); }
     else if (k === 'neon0' && at(11)) { E(S, 'boom', a.x, .9, { i }); if (Math.abs(v.x - a.x) < 2.1 && Math.abs(v.y - a.y) < 1.7) hurt(S, 1 - i, 108, { stun: 28, kx: .15, ky: .06, big: 1 }); }
     else if (k === 'neon1') { if (at(15)) E(S, 'beam', a.x, a.y + 1.1, { i, f: a.face }); for (const n of [17, 25, 33]) if (at(n) && near(S, i, 9, 0, .85)) hurt(S, 1 - i, 56, { stun: 20, kx: .05, dir: a.face, w: .5, big: n === 33 }); }
   }
@@ -69,6 +88,9 @@ const Core = (() => {
     const a = S.p[i], v = S.p[1 - i], hit = (d, o) => hurt(S, 1 - i, d, { stun: 40, w: .1, u: 1, big: 1, ...o });
     if (a.skin === 'normal') { if (at(6)) { shot(S, i, { k: 'tsunami', x: a.x - a.face * 3, y: 0, vx: a.face * .2, vy: 0, life: 70 }); E(S, 'surge', a.x, .5); } }
     else if (a.skin === 'ink') { if (at(10)) { shot(S, i, { k: 'void', x: a.x + a.face * 1.1, y: 1.15, vx: a.face * .15, vy: 0, life: 70 }); E(S, 'voidgo', a.x + a.face, 1.15, { i }); } }
+    else if (a.skin === 'chef') { if (at(8)) { shot(S, i, { k: 'feast', x: a.x - a.face * 2.6, y: 1.2, vx: a.face * .21, vy: 0, life: 70 }); E(S, 'surge', a.x, .5); } }
+    else if (a.skin === 'volt') { [6, 11, 16, 21, 26, 31, 46].forEach((n, k) => { if (at(n)) { const x0 = a.x, s = k % 2 ? 1 : -1; let nx = v.x + s * 1.05; if (Math.abs(nx) > RULE.wall) nx = v.x - s * 1.05; a.x = nx; a.face = v.x >= a.x ? 1 : -1; E(S, 'zap', x0, 1, { i, to: +nx.toFixed(2) }); hit(k === 6 ? 104 : 30, k === 6 ? { kx: .16, ky: .12 } : { kx: 0 }); } }); }
+    else if (a.skin === 'duo') { [10, 20, 30, 46].forEach((n, k) => { if (at(n)) { E(S, 'eclipse', v.x, 1.1, { last: k === 3 ? 1 : 0, n: k }); hit(k === 3 ? 146 : 45, k === 3 ? { kx: .15, ky: .12 } : { kx: 0 }); } }); }
     else if (a.skin === 'marshal') { [6, 14, 22, 30, 42].forEach((n, k) => { if (at(n)) { const x = clampX(v.x + [-.5, .5, -.3, .3, 0][k]); E(S, 'bomb', x, .4, { last: k === 4 ? 1 : 0 }); hit(k === 4 ? 96 : 44, k === 4 ? { kx: .15, ky: .12 } : { kx: .01 }); } }); }
     else [8, 18, 28, 42].forEach((n, k) => { if (at(n)) { E(S, 'drop', v.x, .9, { last: k === 3 ? 1 : 0 }); hit(k === 3 ? 114 : 52, k === 3 ? { kx: .16, ky: .12 } : { kx: .01, ky: .035 }); if (k === 3) a.fast = 240; } });
   }
@@ -121,8 +143,10 @@ const Core = (() => {
     for (const s of S.shots) {
       s.t++; const vi = 1 - s.o, v = S.p[vi];
       if (s.k === 'wave') { s.x += s.vx; if (!s.dead && Math.abs(s.x - v.x) < .6 && v.y < .95) { if (hurt(S, vi, 90, { stun: 30, kx: .11, ky: .05, dir: Math.sign(s.vx), big: 1 })) s.dead = 1; } if (Math.abs(s.x) > 5) s.dead = 1; }
+      else if (s.k === 'spear' || s.k === 'sun') { s.x += s.vx; const sp = s.k === 'spear'; if (Math.abs(s.x - v.x) < (sp ? .55 : .75) && v.y < 1.6 && hurt(S, vi, sp ? 66 : 112, { stun: sp ? 32 : 30, kx: sp ? .05 : .09, dir: Math.sign(s.vx), big: 1 })) s.dead = 1; if (Math.abs(s.x) > 5.5) s.dead = 1; }
+      else if (s.k === 'wok') { const o = S.p[s.o]; if (s.t < 24) s.x += s.vx; else { const to = o.x - s.x; s.x += Math.sign(to) * .17; if (Math.abs(to) < .4) s.dead = 1; } const leg = s.t < 24 ? 1 : 2; if (s.hit !== leg && Math.abs(s.x - v.x) < .6 && v.y < 1.4) { s.hit = leg; hurt(S, vi, leg === 1 ? 46 : 40, { stun: 26, kx: .035, dir: leg === 1 ? Math.sign(s.vx) : Math.sign(o.x - s.x) || 1, w: .7 }); } }
       else if (s.k === 'ball') { s.x += s.vx; s.y += s.vy; s.vy -= .0055; if (s.y < .3) { s.y = .3; s.vy = .085; s.vx *= .8; } if (Math.abs(s.x) > 4.6) s.vx *= -1; if (Math.abs(s.x - v.x) < .55 && s.y > v.y - .1 && s.y < v.y + 2.1 && hurt(S, vi, 84, { stun: 58, kx: .03, big: 1 })) s.dead = 1; }
-      else if (s.k === 'tsunami' || s.k === 'void') { s.x += s.vx; if (!s.did && (v.x - s.x) * Math.sign(s.vx) < (s.k === 'void' ? .9 : .7)) { s.did = 1; hurt(S, vi, s.k === 'void' ? 285 : 268, { stun: 44, kx: .17, ky: .12, dir: Math.sign(s.vx), big: 1, w: .1, u: 1 }); } if (Math.abs(s.x) > 9) s.dead = 1; }
+      else if (['tsunami', 'void', 'feast'].includes(s.k)) { s.x += s.vx; if (!s.did && (v.x - s.x) * Math.sign(s.vx) < (s.k === 'void' ? .9 : .7)) { s.did = 1; hurt(S, vi, s.k === 'void' ? 285 : s.k === 'feast' ? 278 : 268, { stun: 44, kx: .17, ky: .12, dir: Math.sign(s.vx), big: 1, w: .1, u: 1 }); } if (Math.abs(s.x) > 9) s.dead = 1; }
       else if (s.k === 'shell') { if (s.t > 20) s.y = Math.max(0, 7 - (s.t - 20) * .36); if (s.y <= 0) { s.dead = 1; E(S, 'blast', s.x, .4); if (Math.abs(s.x - v.x) < 1.05 && v.y < 1.5) hurt(S, vi, 76, { stun: 34, kx: .09, ky: .09, dir: v.x >= s.x ? 1 : -1, big: 1 }); } }
       if (s.t > s.life) s.dead = 1;
     }
@@ -154,6 +178,9 @@ const Core = (() => {
       if (n === 'normal') { if (ready(1) && d > 1.5) return use(1); if (ready(0) && d > 1.2) return use(0); }
       if (n === 'ink') { if (ready(1) && d > 1.8) return use(1); if (ready(0) && d < 2.6) return use(0); }
       if (n === 'marshal') { if (ready(1) && d < 3) return use(1); if (ready(0)) return use(0); }
+      if (n === 'volt') { if (ready(0) && d < 3.2) return use(0); if (ready(1) && d > 1.2) return use(1); }
+      if (n === 'duo') { if (ready(1) && d < 1.9) return use(1); if (ready(0) && d > 1) return use(0); }
+      if (n === 'chef') { if (ready(0) && d < 2.1) return use(0); if (ready(1) && d > 1 && d < 3.8) return use(1); }
       if (n === 'neon') { if (ready(0) && d < 1.7) return use(0); if (ready(1) && d > 1.4 && v.y < .5) return use(1); }
     }
     if (d < 1.3) { if (R() < go) { m.mash = [10, 24, 34][lv]; m.wait = m.mash; return IN.A; } m.hold = R() < .5 ? off : 0; return m.hold; }
