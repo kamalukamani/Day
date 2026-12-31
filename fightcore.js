@@ -1,0 +1,148 @@
+// Fighting rules only (no drawing): runs the same in the browser and in Node tests. 60 steps a second.
+const IN = { L: 1, R: 2, J: 4, A: 8, S1: 16, S2: 32, S3: 64 };
+const RULE = { hp: 1000, walk: .062, jump: .158, grav: .0078, wall: 4.2, apart: 5.6, time: 60 * 60, wins: 2, breakAt: 6, breakInv: 60, chainKeep: 65 };
+const COMBO = [ // start = frame it lands, end = total length
+  { start: 5, end: 17, dmg: 32, reach: 1.25, stun: 24, kx: .025 },
+  { start: 5, end: 17, dmg: 32, reach: 1.25, stun: 24, kx: .025 },
+  { start: 7, end: 21, dmg: 42, reach: 1.4, stun: 27, kx: .03 },
+  { start: 9, end: 32, dmg: 74, reach: 1.45, stun: 36, kx: .13, ky: .07, big: 1 },
+];
+const FIGHTERS = {
+  normal: { style: 'สมดุล เล่นง่าย', skills: [
+    { n: 'คลื่นซัด', d: 'คลื่นพุ่งไปตามพื้น', cd: 270, len: 34, pose: 'cast' },
+    { n: 'บอลชายหาด', d: 'โยนบอลเด้ง โดนแล้วมึนนาน', cd: 390, len: 30, pose: 'throw' },
+    { n: 'ร่มพายุ', d: 'หมุนร่มพุ่งใส่ ตีรัว', cd: 660, len: 54, pose: 'spin' }] },
+  ink: { style: 'ไวและหลอกล่อ', skills: [
+    { n: 'ตวัดหมึก', d: 'ฟันไกลด้วยพู่กันหมึก', cd: 270, len: 32, pose: 'slash' },
+    { n: 'เงาหมึก', d: 'วาร์ปไปตีข้างหลัง', cd: 450, len: 40, pose: 'slash' },
+    { n: "Nah I'd Weeb", d: 'ตั้งท่า ใครตีจะโดนสวน', cd: 600, len: 58, pose: 'counter' }] },
+  marshal: { style: 'หนักและอึด', skills: [
+    { n: 'ปืนใหญ่', d: 'ยิงถล่มจุดที่ศัตรูยืน', cd: 360, len: 34, pose: 'up' },
+    { n: 'กองทัพบุก', d: 'พุ่งชน ไม่ชะงักระหว่างพุ่ง', cd: 420, len: 38, pose: 'dash' },
+    { n: 'เกราะทอง', d: 'ตีแรงขึ้น โดนเบาลง 5 วิ', cd: 780, len: 26, pose: 'up' }] },
+  neon: { style: 'คุมระยะ เร่งจังหวะ', skills: [
+    { n: 'คลื่นเสียง', d: 'กระแทกรอบตัว', cd: 300, len: 32, pose: 'burst' },
+    { n: 'เลเซอร์เบส', d: 'ยิงลำแสงยาวทั้งฉาก', cd: 480, len: 54, pose: 'cast' },
+    { n: 'เร่งบีต', d: 'เร็วขึ้น 5 วิ ฟื้นเลือดนิดหน่อย ศัตรูใกล้ๆ ช้าลง', cd: 720, len: 24, pose: 'burst' }] },
+};
+const Core = (() => {
+  const fighter = (skin, x, face) => ({ skin, x, y: 0, vx: 0, vy: 0, face, hp: RULE.hp, act: 'idle', t: 0, ci: 0, si: 0, stun: 0, chain: 0, ct: 0, inv: 0, cd: [0, 0, 0], prev: 0, buf: 0, bt: 0, atkUp: 0, fast: 0, slow: 0, walk: 0, hits: 0, ht: 0 });
+  const make = (a, b) => ({ f: 0, phase: 'intro', pt: 100, round: 1, time: RULE.time, w: [0, 0], win: -1, p: [fighter(a, -1.7, 1), fighter(b, 1.7, -1)], shots: [], ev: [], id: 1 });
+  const E = (S, k, x, y, o = {}) => S.ev.push({ k, x: +x.toFixed(2), y: +y.toFixed(2), ...o });
+  const clampX = x => Math.max(-RULE.wall, Math.min(RULE.wall, x));
+
+  function hurt(S, vi, dmg, o = {}) {
+    const v = S.p[vi], ai = 1 - vi, a = S.p[ai]; if (S.phase !== 'fight' || v.inv > 0) return false;
+    if (v.act === 'skill' && v.skin === 'ink' && v.si === 2 && v.t >= 4 && v.t < 50 && !o.sure) {
+      v.act = 'riposte'; v.t = 0; v.inv = 40; v.face = a.x >= v.x ? 1 : -1; if (Math.abs(a.x - v.x) > 1.3) v.x = clampX(a.x - v.face * 1); E(S, 'counter', v.x, 1.2, { i: vi }); hurt(S, ai, 150, { stun: 50, kx: .12, ky: .06, big: 1, sure: 1 }); return false;
+    }
+    const d = Math.round(dmg * (a.atkUp > 0 ? 1.3 : 1) * (v.atkUp > 0 ? .75 : 1)); v.hp = Math.max(0, v.hp - d); a.hits++; a.ht = 75;
+    const dir = o.dir || (v.x >= a.x ? 1 : -1); E(S, 'hit', v.x, v.y + 1.15, { d, i: vi, big: o.big ? 1 : 0, s: a.skin });
+    if (v.hp <= 0) { v.act = 'lose'; v.t = 0; v.vx = dir * .08; v.vy = .09; S.phase = 'ko'; S.pt = 150; S.win = ai; S.w[ai]++; a.buf = 0; E(S, 'ko', v.x, 1); return true; }
+    v.chain += o.w || 1; v.ct = RULE.chainKeep;
+    if (v.chain >= RULE.breakAt) { // spammed: break free and be untouchable for one second
+      v.chain = 0; v.ct = 0; v.stun = 0; v.act = 'idle'; v.t = 0; v.inv = RULE.breakInv; v.vx = 0; a.vx = -dir * .16; a.act = 'stun'; a.t = 0; a.stun = 12; E(S, 'break', v.x, 1.2, { i: vi }); return true;
+    }
+    if (v.act === 'skill' && v.skin === 'marshal' && v.si === 1) return true; // armoured charge
+    v.act = 'stun'; v.t = 0; v.stun = Math.max(v.act === 'stun' ? v.stun : 0, o.stun || 20); v.buf = 0; v.vx = dir * (o.kx || .02); if (o.ky) v.vy = o.ky; v.face = -dir; return true;
+  }
+  const near = (S, i, reach, back = .25, h = 1.25) => { const a = S.p[i], v = S.p[1 - i], dx = (v.x - a.x) * a.face; return dx > -back && dx < reach && Math.abs(v.y - a.y) < h; };
+  const shot = (S, i, o) => S.shots.push({ id: S.id++, o: i, t: 0, ...o });
+
+  function skillTick(S, i, at) { // at(n) is true on the step the move reaches frame n
+    const a = S.p[i], v = S.p[1 - i], k = a.skin + a.si;
+    if (k === 'normal0' && at(13)) { shot(S, i, { k: 'wave', x: a.x + a.face * .6, y: 0, vx: a.face * .115, vy: 0, life: 75 }); E(S, 'cast', a.x, 1, { i }); }
+    else if (k === 'normal1' && at(12)) { const far = Math.min(4, Math.max(1.2, Math.abs(v.x - a.x))); shot(S, i, { k: 'ball', x: a.x + a.face * .4, y: 1.6, vx: a.face * far / 38, vy: .075, life: 120 }); E(S, 'throw', a.x, 1.6, { i }); }
+    else if (k === 'normal2') { if (a.t > 6 && a.t < 46) a.vx = a.face * .075; for (const n of [10, 18, 26, 34, 43]) if (at(n)) { E(S, 'spin', a.x, 1, { i }); if (near(S, i, 1.25, 1.1)) hurt(S, 1 - i, n === 43 ? 52 : 23, { stun: n === 43 ? 34 : 18, kx: n === 43 ? .13 : .075, ky: n === 43 ? .07 : 0, dir: a.face, w: .4, big: n === 43 }); } }
+    else if (k === 'ink0' && at(12)) { E(S, 'slash', a.x, 1.1, { i, f: a.face }); if (near(S, i, 2.7)) hurt(S, 1 - i, 98, { stun: 30, kx: .06, big: 1 }); }
+    else if (k === 'ink1') { if (at(8)) { E(S, 'blink', a.x, 1, { i }); const side = a.x < v.x ? 1 : -1; let nx = v.x + side * .85; if (Math.abs(nx) > RULE.wall) nx = v.x - side * .85; a.x = nx; a.y = v.y; a.vy = 0; a.face = v.x >= a.x ? 1 : -1; E(S, 'blink', a.x, 1, { i }); } if (at(20) && near(S, i, 1.5)) hurt(S, 1 - i, 100, { stun: 34, kx: .07, big: 1 }); }
+    else if (k === 'marshal0' && at(12)) { shot(S, i, { k: 'shell', x: clampX(v.x), y: 7, vx: 0, vy: 0, life: 60 }); E(S, 'order', a.x, 2, { i }); }
+    else if (k === 'marshal1') { if (a.t > 7 && a.t < 30) { a.vx = a.face * .16; if (!a.did && near(S, i, 1.1, .5)) { a.did = 1; hurt(S, 1 - i, 92, { stun: 32, kx: .15, ky: .06, dir: a.face, big: 1 }); } } }
+    else if (k === 'marshal2' && at(12)) { a.atkUp = 300; E(S, 'buff', a.x, 1, { i }); }
+    else if (k === 'neon0' && at(11)) { E(S, 'boom', a.x, .9, { i }); if (Math.abs(v.x - a.x) < 2.1 && Math.abs(v.y - a.y) < 1.7) hurt(S, 1 - i, 108, { stun: 28, kx: .15, ky: .06, big: 1 }); }
+    else if (k === 'neon1') { if (at(15)) E(S, 'beam', a.x, a.y + 1.1, { i, f: a.face }); for (const n of [17, 25, 33]) if (at(n) && near(S, i, 9, 0, .85)) hurt(S, 1 - i, 56, { stun: 20, kx: .05, dir: a.face, w: .5, big: n === 33 }); }
+    else if (k === 'neon2' && at(10)) { a.fast = 330; a.hp = Math.min(RULE.hp, a.hp + 60); E(S, 'buff', a.x, 1, { i }); if (Math.abs(v.x - a.x) < 3) v.slow = 150; }
+  }
+
+  function act(S, i, inp) {
+    const a = S.p[i], v = S.p[1 - i], live = S.phase === 'fight', press = inp & ~a.prev; a.prev = inp;
+    for (const k of [IN.S1, IN.S2, IN.S3, IN.A, IN.J]) if (press & k) { a.buf = k; a.bt = 11; }
+    if (a.bt > 0 && --a.bt === 0) a.buf = 0;
+    for (let k = 0; k < 3; k++) if (a.cd[k] > 0) a.cd[k]--;
+    for (const k of ['inv', 'atkUp', 'fast', 'slow']) if (a[k] > 0) a[k]--;
+    if (a.ct > 0 && --a.ct === 0) a.chain = 0; if (a.ht > 0 && --a.ht === 0) a.hits = 0;
+    const rate = a.fast > 0 ? 1.3 : 1, ground = a.y <= 0, was = a.t; a.t += a.act === 'stun' ? 1 : rate; const at = n => was < n && a.t >= n;
+    let move = 0;
+    if (a.act === 'stun') { if (a.t >= a.stun) { a.act = 'idle'; a.t = 0; } }
+    else if (a.act === 'riposte') { if (a.t > 30) { a.act = 'idle'; a.t = 0; } }
+    else if (a.act === 'atk') {
+      const c = COMBO[a.ci]; if (a.t < c.start) a.vx = a.face * .035;
+      if (at(c.start)) { E(S, 'swing', a.x, a.y + 1.1, { i, c: a.ci, f: a.face }); if (near(S, i, c.reach)) hurt(S, 1 - i, c.dmg, { stun: c.stun, kx: c.kx, ky: c.ky, big: c.big }); }
+      if (a.act === 'atk') { if (a.t > c.start + 3 && a.buf === IN.A && a.ci < 3) { a.ci++; a.t = 0; a.buf = 0; const dx = v.x - a.x; if (Math.abs(dx) > .1) a.face = dx > 0 ? 1 : -1; } else if (a.t >= c.end) { a.act = 'idle'; a.t = 0; } }
+    } else if (a.act === 'skill') { skillTick(S, i, at); if (a.act === 'skill' && a.t >= FIGHTERS[a.skin].skills[a.si].len) { a.act = 'idle'; a.t = 0; a.vx = 0; } }
+    if (a.act === 'idle') {
+      if (live) {
+        move = (inp & IN.R ? 1 : 0) - (inp & IN.L ? 1 : 0);
+        if (ground && Math.abs(v.x - a.x) > .12) a.face = v.x > a.x ? 1 : -1;
+        const b = a.buf, si = b === IN.S1 ? 0 : b === IN.S2 ? 1 : b === IN.S3 ? 2 : -1;
+        if (si >= 0 && a.cd[si] <= 0) { a.act = 'skill'; a.si = si; a.t = 0; a.did = 0; a.cd[si] = FIGHTERS[a.skin].skills[si].cd; a.buf = 0; a.vx = 0; if (Math.abs(v.x - a.x) > .1) a.face = v.x > a.x ? 1 : -1; E(S, 'skill', a.x, a.y + 2.2, { i, s: si }); }
+        else if (b === IN.A) { a.act = 'atk'; a.ci = 0; a.t = 0; a.buf = 0; }
+        else if (b === IN.J && ground) { a.vy = RULE.jump; a.y = .001; a.buf = 0; E(S, 'jump', a.x, 0); }
+      }
+      if (a.act === 'idle') a.vx = move * RULE.walk * (a.fast > 0 ? 1.4 : 1) * (a.slow > 0 ? .55 : 1);
+    }
+    a.walk = a.act === 'idle' && a.y <= 0 ? move * a.face : 0;
+    a.x += a.vx; if (a.act !== 'idle') a.vx *= a.y > 0 ? .97 : .86;
+    if (a.y > 0 || a.vy > 0) { a.y += a.vy; a.vy -= RULE.grav; if (a.y <= 0) { a.y = 0; a.vy = 0; E(S, 'land', a.x, 0); } }
+    a.x = clampX(a.x);
+  }
+
+  function step(S, ia, ib) {
+    S.f++; S.ev = [];
+    const [a, b] = S.p;
+    if (S.f % 2) { act(S, 0, ia); act(S, 1, ib); } else { act(S, 1, ib); act(S, 0, ia); } // take turns so neither side has priority
+    const dx = b.x - a.x, thru = f => f.act === 'skill' && ['ink1', 'normal2'].includes(f.skin + f.si); // bodies do not overlap
+    if (Math.abs(dx) < .62 && Math.abs(a.y - b.y) < 1.1 && !thru(a) && !thru(b)) { const p = (.62 - Math.abs(dx)) / 2, s = dx >= 0 ? 1 : -1; a.x = clampX(a.x - s * p); b.x = clampX(b.x + s * p); }
+    const gap = Math.abs(b.x - a.x); if (gap > RULE.apart) { const p = (gap - RULE.apart) / 2, s = b.x > a.x ? 1 : -1; a.x += s * p; b.x -= s * p; } // stay on one screen
+    for (const s of S.shots) {
+      s.t++; const vi = 1 - s.o, v = S.p[vi];
+      if (s.k === 'wave') { s.x += s.vx; if (!s.dead && Math.abs(s.x - v.x) < .6 && v.y < .95) { if (hurt(S, vi, 78, { stun: 30, kx: .11, ky: .05, dir: Math.sign(s.vx), big: 1 }) || v.inv > 0) s.dead = 1; } if (Math.abs(s.x) > 5) s.dead = 1; }
+      else if (s.k === 'ball') { s.x += s.vx; s.y += s.vy; s.vy -= .0055; if (s.y < .3) { s.y = .3; s.vy = .085; s.vx *= .8; } if (Math.abs(s.x) > 4.6) s.vx *= -1; if (Math.abs(s.x - v.x) < .55 && s.y > v.y - .1 && s.y < v.y + 2.1 && hurt(S, vi, 66, { stun: 58, kx: .03, big: 1 })) s.dead = 1; }
+      else if (s.k === 'shell') { if (s.t > 20) s.y = Math.max(0, 7 - (s.t - 20) * .36); if (s.y <= 0) { s.dead = 1; E(S, 'blast', s.x, .4); if (Math.abs(s.x - v.x) < 1.05 && v.y < 1.5) hurt(S, vi, 100, { stun: 36, kx: .09, ky: .09, dir: v.x >= s.x ? 1 : -1, big: 1 }); } }
+      if (s.t > s.life) s.dead = 1;
+    }
+    S.shots = S.shots.filter(s => !s.dead);
+    if (S.phase === 'intro') { if (--S.pt <= 0) { S.phase = 'fight'; E(S, 'go', 0, 1); } }
+    else if (S.phase === 'fight') { if (--S.time <= 0) { S.phase = 'ko'; S.pt = 150; S.win = a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1; if (S.win >= 0) S.w[S.win]++; E(S, 'time', 0, 1); } }
+    else if (S.phase === 'ko') {
+      if (S.pt === 95 && S.win >= 0) { const w = S.p[S.win]; w.act = 'win'; w.t = 0; w.vx = 0; }
+      if (--S.pt <= 0) {
+        if (S.w[0] >= RULE.wins || S.w[1] >= RULE.wins) { S.phase = 'over'; E(S, 'over', 0, 1); }
+        else { S.round++; S.time = RULE.time; S.phase = 'intro'; S.pt = 100; S.win = -1; S.shots = []; S.p = [fighter(a.skin, -1.7, 1), fighter(b.skin, 1.7, -1)]; E(S, 'round', 0, 1); }
+      }
+    }
+    return S;
+  }
+
+  // computer opponent: level 0 easy, 1 normal, 2 hard
+  function bot(S, i, m, lv, R = Math.random) {
+    if (S.phase !== 'fight') return 0; const a = S.p[i], v = S.p[1 - i], dx = v.x - a.x, d = Math.abs(dx), to = dx > 0 ? IN.R : IN.L, off = dx > 0 ? IN.L : IN.R;
+    m.tap = (m.tap || 0) + 1; if (m.wait > 0) { m.wait--; return (m.hold || 0) | (m.mash > 0 && m.mash-- && m.tap % 6 < 2 ? IN.A : 0); }
+    m.wait = [16, 9, 5][lv] + Math.floor(R() * [16, 8, 4][lv]); m.hold = 0; m.mash = 0;
+    const danger = S.shots.some(s => s.o !== i && Math.abs(s.x - a.x) < 1.7), ready = k => a.cd[k] <= 0, go = [.35, .6, .85][lv], S_ = [IN.S1, IN.S2, IN.S3], n = a.skin;
+    if (danger && R() < [.2, .55, .9][lv]) { m.hold = S.shots.some(s => s.k === 'shell' && s.o !== i) ? off : 0; return m.hold | IN.J; }
+    if (v.inv > 12 || (v.act === 'skill' && v.skin === 'ink' && v.si === 2 && R() < [.1, .5, .85][lv])) { m.hold = off; return off; }
+    const use = k => { m.wait = 8; return S_[k]; };
+    if (R() < go * .5) {
+      if (n === 'normal') { if (ready(2) && d < 2.2) return use(2); if (ready(1) && d > 1.5) return use(1); if (ready(0) && d > 1.2) return use(0); }
+      if (n === 'ink') { if (ready(2) && d < 1.7 && (v.act === 'atk' || v.act === 'skill')) return use(2); if (ready(1) && d > 1.8) return use(1); if (ready(0) && d < 2.6) return use(0); }
+      if (n === 'marshal') { if (ready(2)) return use(2); if (ready(1) && d < 3) return use(1); if (ready(0)) return use(0); }
+      if (n === 'neon') { if (ready(0) && d < 1.7) return use(0); if (ready(2) && d < 3) return use(2); if (ready(1) && d > 1.4 && v.y < .5) return use(1); }
+    }
+    if (d < 1.3) { if (R() < go) { m.mash = [10, 24, 34][lv]; m.wait = m.mash; return IN.A; } m.hold = R() < .5 ? off : 0; return m.hold | (R() < .15 ? IN.J : 0); }
+    if (R() < [.55, .8, .92][lv]) { m.hold = to; return to | (R() < .1 ? IN.J : 0); }
+    return 0;
+  }
+  return { make, step, bot };
+})();
+if (typeof module !== 'undefined') module.exports = { Core, RULE, IN, FIGHTERS, COMBO };
