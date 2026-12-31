@@ -41,8 +41,12 @@ const FIGHTERS = {
     { n: 'ถาดหมุน', d: 'ปาถาดเสิร์ฟพุ่งตรง', cd: 300, len: 28, pose: 'throw' },
     { n: 'กวาดเรียบ', d: 'เหวี่ยงไม้กวาดซัดกระเด็น', cd: 300, len: 32, pose: 'slash' }],
     ult: { n: 'โอมจงอร่อย!', d: 'ต้องอยู่ใกล้ถึงจะโดน กันไม่ได้ พลาดแล้วเปิดช่อง', line: 'รับออเดอร์ค่า~', len: 62 } },
+  astral: { style: 'คุมระยะ ดึงเข้ามาแล้วปิดงาน', skills: [
+    { n: 'หลุมดึงดารา', d: 'ดูดศัตรูตรงหน้าเข้ามาหาตัว กันไม่ได้', cd: 540, len: 34, pose: 'cast' },
+    { n: 'ก้าวข้ามมิติ', d: 'วาร์ปไปโผล่ด้านหลังแล้วโจมตี', cd: 430, len: 38, pose: 'slash' }],
+    ult: { n: 'สองโลกชนกัน', d: 'ลากโลกอีกใบมาชน ระเบิดระดับจักรวาล', line: 'โลกเดียวมันไม่พอ', len: 70 } },
 };
-if (typeof SKINS !== 'undefined') SKINS.maid = { n: 'เมดพายุฝุ่น', a: '#8fe3ff', b: '#ff8fc4', core: '#ffffff' }, SKINS.volt = { n: 'นักล่าอัสนี', a: '#b6ff2e', b: '#21c46b', core: '#f6ffe0' }, SKINS.duo = { n: 'ทิวาราตรี', a: '#ffc93c', b: '#4a5cff', core: '#ffffff' }, SKINS.chef = { n: 'เชฟกระทะเพลิง', a: '#ffb02e', b: '#ff4a1a', core: '#fff3c4' };
+if (typeof SKINS !== 'undefined') SKINS.astral = { n: 'จ้าวดารามรกต', a: '#4dffa6', b: '#0b9e58', core: '#eafff3' }, SKINS.maid = { n: 'เมดพายุฝุ่น', a: '#8fe3ff', b: '#ff8fc4', core: '#ffffff' }, SKINS.volt = { n: 'นักล่าอัสนี', a: '#b6ff2e', b: '#21c46b', core: '#f6ffe0' }, SKINS.duo = { n: 'ทิวาราตรี', a: '#ffc93c', b: '#4a5cff', core: '#ffffff' }, SKINS.chef = { n: 'เชฟกระทะเพลิง', a: '#ffb02e', b: '#ff4a1a', core: '#fff3c4' };
 const Core = (() => {
   const fighter = (skin, x, face) => ({ skin, x, y: 0, vx: 0, vy: 0, face, hp: RULE.hp, act: 'idle', t: 0, ci: 0, si: 0, stun: 0, chain: 0, ct: 0, gd: 100, cd: [0, 0], ult: 0, prev: 0, buf: 0, bt: 0, fast: 0, walk: 0, hits: 0, ht: 0 });
   const make = (a, b) => ({ f: 0, phase: 'intro', pt: 100, round: 1, time: RULE.time, w: [0, 0], win: -1, p: [fighter(a, -1.7, 1), fighter(b, 1.7, -1)], shots: [], ev: [], id: 1, cine: null });
@@ -87,6 +91,8 @@ const Core = (() => {
     else if (k === 'duo1' && at(11)) { E(S, 'moon', a.x, 1.1, { i }); if (Math.abs(v.x - a.x) < 2.2 && Math.abs(v.y - a.y) < 1.6) hurt(S, 1 - i, 122, { stun: 30, kx: .1, ky: .05, big: 1 }); }
     else if (k === 'maid0' && at(10)) { shot(S, i, { k: 'tray', x: a.x + a.face * .6, y: 1.15, vx: a.face * .16, vy: 0, life: 60 }); E(S, 'throw', a.x, 1.4, { i }); }
     else if (k === 'maid1' && at(12)) { E(S, 'sweep', a.x, .8, { i, f: a.face }); if (near(S, i, 2)) hurt(S, 1 - i, 112, { stun: 28, kx: .15, ky: .06, big: 1 }); }
+    else if (k === 'astral0' && at(11)) { const d = (v.x - a.x) * a.face; E(S, 'pull', a.x + a.face * .8, 1.15, { i, to: +v.x.toFixed(2) }); if (d > 0 && d < 4.8 && v.act !== 'ult' && hurt(S, 1 - i, 34, { stun: 38, kx: Math.max(.01, (Math.abs(d) - .85) / 7.1), dir: -a.face, big: 1 }) && v.act === 'stun') v.face = -a.face; }
+    else if (k === 'astral1') { if (at(8)) { E(S, 'warp', a.x, 1, { i }); const side = a.x < v.x ? 1 : -1; let nx = v.x + side * .85; if (Math.abs(nx) > RULE.wall) nx = v.x - side * .85; a.x = nx; a.y = 0; a.vy = 0; a.face = v.x >= a.x ? 1 : -1; E(S, 'warp', a.x, 1, { i }); } if (at(19) && near(S, i, 1.5)) hurt(S, 1 - i, 78, { stun: 32, kx: .07, big: 1 }); }
     else if (k === 'neon0' && at(11)) { E(S, 'boom', a.x, .9, { i }); if (Math.abs(v.x - a.x) < 2.1 && Math.abs(v.y - a.y) < 1.7) hurt(S, 1 - i, 108, { stun: 28, kx: .15, ky: .06, big: 1 }); }
     else if (k === 'neon1') { if (at(15)) E(S, 'beam', a.x, a.y + 1.1, { i, f: a.face }); for (const n of [17, 25, 33]) if (at(n) && near(S, i, 9, 0, .85)) hurt(S, 1 - i, 56, { stun: 20, kx: .05, dir: a.face, w: .5, big: n === 33 }); }
   }
@@ -96,6 +102,7 @@ const Core = (() => {
     else if (a.skin === 'ink') { if (at(10)) { shot(S, i, { k: 'void', x: a.x + a.face * 1.1, y: 1.15, vx: a.face * .15, vy: 0, life: 70 }); E(S, 'voidgo', a.x + a.face, 1.15, { i }); } }
     else if (a.skin === 'chef') { if (at(8)) { shot(S, i, { k: 'feast', x: a.x - a.face * 2.6, y: 1.2, vx: a.face * .21, vy: 0, life: 70 }); E(S, 'surge', a.x, .5); } }
     else if (a.skin === 'maid') { [8, 16, 24, 32, 46].forEach((n, k) => { if (at(n)) { E(S, 'scrub', v.x, 1, { last: k === 4 ? 1 : 0 }); hit(k === 4 ? 170 : 42, k === 4 ? { kx: .17, ky: .13, sure: 1 } : { kx: 0, sure: 1 }); } }); }
+    else if (a.skin === 'astral') { [6, 18, 32].forEach(n => { if (at(n)) { if (n === 6) E(S, 'worlds', v.x, 1.6); hit(34, { kx: 0 }); } }); if (at(48)) { E(S, 'bang', v.x, 1.2); hit(184, { kx: .17, ky: .14 }); } }
     else if (a.skin === 'volt') { [6, 11, 16, 21, 26, 31, 46].forEach((n, k) => { if (at(n)) { const x0 = a.x, s = k % 2 ? 1 : -1; let nx = v.x + s * 1.05; if (Math.abs(nx) > RULE.wall) nx = v.x - s * 1.05; a.x = nx; a.face = v.x >= a.x ? 1 : -1; E(S, 'zap', x0, 1, { i, to: +nx.toFixed(2) }); hit(k === 6 ? 104 : 30, k === 6 ? { kx: .16, ky: .12 } : { kx: 0 }); } }); }
     else if (a.skin === 'duo') { [10, 20, 30, 46].forEach((n, k) => { if (at(n)) { E(S, 'eclipse', v.x, 1.1, { last: k === 3 ? 1 : 0, n: k }); hit(k === 3 ? 146 : 45, k === 3 ? { kx: .15, ky: .12 } : { kx: 0 }); } }); }
     else if (a.skin === 'marshal') { [6, 14, 22, 30, 42].forEach((n, k) => { if (at(n)) { const x = clampX(v.x + [-.5, .5, -.3, .3, 0][k]); E(S, 'bomb', x, .4, { last: k === 4 ? 1 : 0 }); hit(k === 4 ? 96 : 44, k === 4 ? { kx: .15, ky: .12 } : { kx: .01 }); } }); }
@@ -148,7 +155,7 @@ const Core = (() => {
     const [a, b] = S.p;
     if (S.cine) { const c = S.cine, f = S.p[c.i]; a.prev = ia; b.prev = ib; f.t = ++c.t - CINE; if (c.t >= CINE) { S.cine = null; f.t = 0; } return S; }
     if (S.f % 2) { act(S, 0, ia); act(S, 1, ib); } else { act(S, 1, ib); act(S, 0, ia); } // take turns so neither side has priority
-    const dx = b.x - a.x, thru = f => f.act === 'skill' && f.skin + f.si === 'ink1'; // bodies do not overlap
+    const dx = b.x - a.x, thru = f => f.act === 'skill' && ['ink1', 'astral1'].includes(f.skin + f.si); // bodies do not overlap
     if (Math.abs(dx) < .62 && Math.abs(a.y - b.y) < 1.1 && !thru(a) && !thru(b)) { const p = (.62 - Math.abs(dx)) / 2, s = dx >= 0 ? 1 : -1; a.x = clampX(a.x - s * p); b.x = clampX(b.x + s * p); }
     const gap = Math.abs(b.x - a.x); if (gap > RULE.apart) { const p = (gap - RULE.apart) / 2, s = b.x > a.x ? 1 : -1; a.x += s * p; b.x -= s * p; } // stay on one screen
     for (const s of S.shots) {
@@ -189,6 +196,7 @@ const Core = (() => {
       if (n === 'normal') { if (ready(1) && d > 1.5) return use(1); if (ready(0) && d > 1.2) return use(0); }
       if (n === 'ink') { if (ready(1) && d > 1.8) return use(1); if (ready(0) && d < 2.6) return use(0); }
       if (n === 'marshal') { if (ready(1) && d < 3) return use(1); if (ready(0)) return use(0); }
+      if (n === 'astral') { if (ready(0) && d > 1.3 && d < 4.5) return use(0); if (ready(1) && d > 1.2) return use(1); }
       if (n === 'maid') { if (ready(1) && d < 1.8) return use(1); if (ready(0) && d > 1.2) return use(0); }
       if (n === 'volt') { if (ready(0) && d < 3.2) return use(0); if (ready(1) && d > 1.2) return use(1); }
       if (n === 'duo') { if (ready(1) && d < 1.9) return use(1); if (ready(0) && d > 1) return use(0); }
