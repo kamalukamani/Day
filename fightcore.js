@@ -40,7 +40,7 @@ const FIGHTERS = {
   maid: { style: 'ประชิดตัว จับแล้วจบ', skills: [
     { n: 'ถาดหมุน', d: 'ปาถาดเสิร์ฟพุ่งตรง', cd: 300, len: 28, pose: 'throw' },
     { n: 'กวาดเรียบ', d: 'เหวี่ยงไม้กวาดซัดกระเด็น', cd: 300, len: 32, pose: 'slash' }],
-    ult: { n: 'บิ๊กคลีนนิ่งเดย์', d: 'ต้องเข้าใกล้ พุ่งจับให้ติด กันไม่ได้ พลาดแล้วเปิดช่อง', line: 'สกปรกนัก ต้องเจอ!', len: 62 } },
+    ult: { n: 'โอมจงอร่อย!', d: 'ต้องอยู่ใกล้ถึงจะโดน กันไม่ได้ พลาดแล้วเปิดช่อง', line: 'รับออเดอร์ค่า~', len: 62 } },
 };
 if (typeof SKINS !== 'undefined') SKINS.maid = { n: 'เมดพายุฝุ่น', a: '#8fe3ff', b: '#ff8fc4', core: '#ffffff' }, SKINS.volt = { n: 'นักล่าอัสนี', a: '#b6ff2e', b: '#21c46b', core: '#f6ffe0' }, SKINS.duo = { n: 'ทิวาราตรี', a: '#ffc93c', b: '#4a5cff', core: '#ffffff' }, SKINS.chef = { n: 'เชฟกระทะเพลิง', a: '#ffb02e', b: '#ff4a1a', core: '#fff3c4' };
 const Core = (() => {
