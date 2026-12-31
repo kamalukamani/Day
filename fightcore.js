@@ -37,8 +37,12 @@ const FIGHTERS = {
     { n: 'ดวงตะวัน', d: 'หัวกลางวันปล่อยลูกไฟลอยช้า', cd: 250, len: 32, pose: 'cast' },
     { n: 'เสี้ยวจันทร์', d: 'หัวกลางคืนฟันจันทร์รอบตัว', cd: 320, len: 30, pose: 'burst' }],
     ult: { n: 'สุริยุปราคา', d: 'จับดวงอาทิตย์ชนดวงจันทร์', line: 'กลางวันก็โดน กลางคืนก็โดน!', len: 66 } },
+  maid: { style: 'ประชิดตัว จับแล้วจบ', skills: [
+    { n: 'ถาดหมุน', d: 'ปาถาดเสิร์ฟพุ่งตรง', cd: 300, len: 28, pose: 'throw' },
+    { n: 'กวาดเรียบ', d: 'เหวี่ยงไม้กวาดซัดกระเด็น', cd: 300, len: 32, pose: 'slash' }],
+    ult: { n: 'บิ๊กคลีนนิ่งเดย์', d: 'ต้องเข้าใกล้ พุ่งจับให้ติด กันไม่ได้ พลาดแล้วเปิดช่อง', line: 'สกปรกนัก ต้องเจอ!', len: 62 } },
 };
-if (typeof SKINS !== 'undefined') SKINS.volt = { n: 'นักล่าอัสนี', a: '#b6ff2e', b: '#21c46b', core: '#f6ffe0' }, SKINS.duo = { n: 'ทิวาราตรี', a: '#ffc93c', b: '#4a5cff', core: '#ffffff' }, SKINS.chef = { n: 'เชฟกระทะเพลิง', a: '#ffb02e', b: '#ff4a1a', core: '#fff3c4' };
+if (typeof SKINS !== 'undefined') SKINS.maid = { n: 'เมดพายุฝุ่น', a: '#8fe3ff', b: '#ff8fc4', core: '#ffffff' }, SKINS.volt = { n: 'นักล่าอัสนี', a: '#b6ff2e', b: '#21c46b', core: '#f6ffe0' }, SKINS.duo = { n: 'ทิวาราตรี', a: '#ffc93c', b: '#4a5cff', core: '#ffffff' }, SKINS.chef = { n: 'เชฟกระทะเพลิง', a: '#ffb02e', b: '#ff4a1a', core: '#fff3c4' };
 const Core = (() => {
   const fighter = (skin, x, face) => ({ skin, x, y: 0, vx: 0, vy: 0, face, hp: RULE.hp, act: 'idle', t: 0, ci: 0, si: 0, stun: 0, chain: 0, ct: 0, gd: 100, cd: [0, 0], ult: 0, prev: 0, buf: 0, bt: 0, fast: 0, walk: 0, hits: 0, ht: 0 });
   const make = (a, b) => ({ f: 0, phase: 'intro', pt: 100, round: 1, time: RULE.time, w: [0, 0], win: -1, p: [fighter(a, -1.7, 1), fighter(b, 1.7, -1)], shots: [], ev: [], id: 1, cine: null });
@@ -48,7 +52,7 @@ const Core = (() => {
   function hurt(S, vi, dmg, o = {}) {
     const v = S.p[vi], ai = 1 - vi, a = S.p[ai]; if (S.phase !== 'fight') return false;
     const d = Math.round(dmg), dir = o.dir || (v.x >= a.x ? 1 : -1);
-    if (v.act === 'block' && dir === -v.face) { // guarded from the front: small damage, no stun, but the guard wears out
+    if (v.act === 'block' && dir === -v.face && !o.sure) { // guarded from the front: small damage, no stun, but the guard wears out
       const c = Math.max(1, Math.round(d * (o.u ? .5 : .15))); v.hp = Math.max(1, v.hp - c); v.gd -= d * (o.u ? .3 : .42); if (!o.u) a.ult = Math.min(100, a.ult + d * .03); v.ult = Math.min(100, v.ult + d * .03);
       if (v.gd <= 0) { v.gd = 45; v.act = 'stun'; v.t = 0; v.stun = 62; v.vx = dir * .08; E(S, 'gbreak', v.x, 1.2, { i: vi }); } else { v.vx = dir * .05; E(S, 'block', v.x, 1.15, { i: vi, d: c, f: v.face, u: o.u ? 1 : 0 }); }
       return true;
@@ -81,6 +85,8 @@ const Core = (() => {
     else if (k === 'volt1' && at(10)) { shot(S, i, { k: 'spear', x: a.x + a.face * .6, y: 1.2, vx: a.face * .21, vy: 0, life: 50 }); E(S, 'throw', a.x, 1.4, { i }); }
     else if (k === 'duo0' && at(13)) { shot(S, i, { k: 'sun', x: a.x + a.face * .8, y: 1.15, vx: a.face * .115, vy: 0, life: 80 }); E(S, 'cast', a.x, 1, { i }); }
     else if (k === 'duo1' && at(11)) { E(S, 'moon', a.x, 1.1, { i }); if (Math.abs(v.x - a.x) < 2.2 && Math.abs(v.y - a.y) < 1.6) hurt(S, 1 - i, 122, { stun: 30, kx: .1, ky: .05, big: 1 }); }
+    else if (k === 'maid0' && at(10)) { shot(S, i, { k: 'tray', x: a.x + a.face * .6, y: 1.15, vx: a.face * .16, vy: 0, life: 60 }); E(S, 'throw', a.x, 1.4, { i }); }
+    else if (k === 'maid1' && at(12)) { E(S, 'sweep', a.x, .8, { i, f: a.face }); if (near(S, i, 2)) hurt(S, 1 - i, 112, { stun: 28, kx: .15, ky: .06, big: 1 }); }
     else if (k === 'neon0' && at(11)) { E(S, 'boom', a.x, .9, { i }); if (Math.abs(v.x - a.x) < 2.1 && Math.abs(v.y - a.y) < 1.7) hurt(S, 1 - i, 108, { stun: 28, kx: .15, ky: .06, big: 1 }); }
     else if (k === 'neon1') { if (at(15)) E(S, 'beam', a.x, a.y + 1.1, { i, f: a.face }); for (const n of [17, 25, 33]) if (at(n) && near(S, i, 9, 0, .85)) hurt(S, 1 - i, 56, { stun: 20, kx: .05, dir: a.face, w: .5, big: n === 33 }); }
   }
@@ -89,6 +95,7 @@ const Core = (() => {
     if (a.skin === 'normal') { if (at(6)) { shot(S, i, { k: 'tsunami', x: a.x - a.face * 3, y: 0, vx: a.face * .2, vy: 0, life: 70 }); E(S, 'surge', a.x, .5); } }
     else if (a.skin === 'ink') { if (at(10)) { shot(S, i, { k: 'void', x: a.x + a.face * 1.1, y: 1.15, vx: a.face * .15, vy: 0, life: 70 }); E(S, 'voidgo', a.x + a.face, 1.15, { i }); } }
     else if (a.skin === 'chef') { if (at(8)) { shot(S, i, { k: 'feast', x: a.x - a.face * 2.6, y: 1.2, vx: a.face * .21, vy: 0, life: 70 }); E(S, 'surge', a.x, .5); } }
+    else if (a.skin === 'maid') { [8, 16, 24, 32, 46].forEach((n, k) => { if (at(n)) { E(S, 'scrub', v.x, 1, { last: k === 4 ? 1 : 0 }); hit(k === 4 ? 170 : 42, k === 4 ? { kx: .17, ky: .13, sure: 1 } : { kx: 0, sure: 1 }); } }); }
     else if (a.skin === 'volt') { [6, 11, 16, 21, 26, 31, 46].forEach((n, k) => { if (at(n)) { const x0 = a.x, s = k % 2 ? 1 : -1; let nx = v.x + s * 1.05; if (Math.abs(nx) > RULE.wall) nx = v.x - s * 1.05; a.x = nx; a.face = v.x >= a.x ? 1 : -1; E(S, 'zap', x0, 1, { i, to: +nx.toFixed(2) }); hit(k === 6 ? 104 : 30, k === 6 ? { kx: .16, ky: .12 } : { kx: 0 }); } }); }
     else if (a.skin === 'duo') { [10, 20, 30, 46].forEach((n, k) => { if (at(n)) { E(S, 'eclipse', v.x, 1.1, { last: k === 3 ? 1 : 0, n: k }); hit(k === 3 ? 146 : 45, k === 3 ? { kx: .15, ky: .12 } : { kx: 0 }); } }); }
     else if (a.skin === 'marshal') { [6, 14, 22, 30, 42].forEach((n, k) => { if (at(n)) { const x = clampX(v.x + [-.5, .5, -.3, .3, 0][k]); E(S, 'bomb', x, .4, { last: k === 4 ? 1 : 0 }); hit(k === 4 ? 96 : 44, k === 4 ? { kx: .15, ky: .12 } : { kx: .01 }); } }); }
@@ -105,13 +112,17 @@ const Core = (() => {
     const rate = a.fast > 0 ? 1.3 : 1, ground = a.y <= 0, was = a.t; a.t += a.act === 'stun' ? 1 : rate; const at = n => was < n && a.t >= n;
     let move = 0;
     if (a.act === 'stun') { if (a.t >= a.stun) { a.act = 'idle'; a.t = 0; } }
-    else if (a.act === 'ult') { ultTick(S, i, at); if (a.act === 'ult' && a.t >= FIGHTERS[a.skin].ult.len) { a.act = 'idle'; a.t = 0; } }
+    else if (a.act === 'grab') {
+      if (a.t > 5 && a.t < 22) { a.vx = a.face * .1; if (live && !S.cine && near(S, i, 1.05, .3) && v.act !== 'ult' && v.act !== 'grab') { a.ult = 0; a.act = 'ult'; a.t = -CINE; a.vx = 0; v.act = 'stun'; v.t = 0; v.stun = 70; v.vx = 0; S.cine = { i, t: 0 }; E(S, 'ult', a.x, 1, { i }); return; } }
+      if (a.t > 50) { a.act = 'idle'; a.t = 0; a.ult = Math.min(a.ult, 60); E(S, 'miss', a.x, 2.2, { i }); }
+    } else if (a.act === 'ult') { ultTick(S, i, at); if (a.act === 'ult' && a.t >= FIGHTERS[a.skin].ult.len) { a.act = 'idle'; a.t = 0; } }
     else if (a.act === 'atk') {
       const c = COMBO[a.ci]; if (a.t < c.start) a.vx = a.face * .035;
       if (at(c.start)) { E(S, 'swing', a.x, a.y + 1.1, { i, c: a.ci, f: a.face }); if (near(S, i, c.reach)) hurt(S, 1 - i, c.dmg, { stun: c.stun, kx: c.kx, ky: c.ky, big: c.big }); }
       if (a.act === 'atk') { if (a.t > c.start + 3 && a.buf === IN.A && a.ci < 3) { a.ci++; a.t = 0; a.buf = 0; const dx = v.x - a.x; if (Math.abs(dx) > .1) a.face = dx > 0 ? 1 : -1; } else if (a.t >= c.end) { a.act = 'idle'; a.t = 0; } }
     } else if (a.act === 'skill') { skillTick(S, i, at); if (a.act === 'skill' && a.t >= FIGHTERS[a.skin].skills[a.si].len) { a.act = 'idle'; a.t = 0; a.vx = 0; } }
     if (live && a.buf === IN.S3 && a.ult >= 100 && !S.cine && ['idle', 'atk', 'block'].includes(a.act)) { // the film starts and everything else waits
+      if (a.skin === 'maid') { a.buf = 0; a.act = 'grab'; a.t = 0; a.vx = 0; if (Math.abs(v.x - a.x) > .1) a.face = v.x > a.x ? 1 : -1; E(S, 'lunge', a.x, 1, { i }); return; } // close range only: the film starts if the catch lands
       a.buf = 0; a.ult = 0; a.act = 'ult'; a.t = -CINE; a.vx = 0; if (Math.abs(v.x - a.x) > .1) a.face = v.x > a.x ? 1 : -1; S.cine = { i, t: 0 }; E(S, 'ult', a.x, 1, { i }); return;
     }
     if (a.act === 'block' && (!(inp & IN.B) || a.buf || !live)) { a.act = 'idle'; a.t = 0; }
@@ -143,7 +154,7 @@ const Core = (() => {
     for (const s of S.shots) {
       s.t++; const vi = 1 - s.o, v = S.p[vi];
       if (s.k === 'wave') { s.x += s.vx; if (!s.dead && Math.abs(s.x - v.x) < .6 && v.y < .95) { if (hurt(S, vi, 90, { stun: 30, kx: .11, ky: .05, dir: Math.sign(s.vx), big: 1 })) s.dead = 1; } if (Math.abs(s.x) > 5) s.dead = 1; }
-      else if (s.k === 'spear' || s.k === 'sun') { s.x += s.vx; const sp = s.k === 'spear'; if (Math.abs(s.x - v.x) < (sp ? .55 : .75) && v.y < 1.6 && hurt(S, vi, sp ? 66 : 112, { stun: sp ? 32 : 30, kx: sp ? .05 : .09, dir: Math.sign(s.vx), big: 1 })) s.dead = 1; if (Math.abs(s.x) > 5.5) s.dead = 1; }
+      else if (s.k === 'spear' || s.k === 'sun' || s.k === 'tray') { s.x += s.vx; const sp = s.k === 'spear'; if (Math.abs(s.x - v.x) < (sp ? .55 : .75) && v.y < 1.6 && hurt(S, vi, sp ? 66 : s.k === 'tray' ? 76 : 112, { stun: sp ? 32 : 30, kx: sp ? .05 : .09, dir: Math.sign(s.vx), big: 1 })) s.dead = 1; if (Math.abs(s.x) > 5.5) s.dead = 1; }
       else if (s.k === 'wok') { const o = S.p[s.o]; if (s.t < 24) s.x += s.vx; else { const to = o.x - s.x; s.x += Math.sign(to) * .17; if (Math.abs(to) < .4) s.dead = 1; } const leg = s.t < 24 ? 1 : 2; if (s.hit !== leg && Math.abs(s.x - v.x) < .6 && v.y < 1.4) { s.hit = leg; hurt(S, vi, leg === 1 ? 46 : 40, { stun: 26, kx: .035, dir: leg === 1 ? Math.sign(s.vx) : Math.sign(o.x - s.x) || 1, w: .7 }); } }
       else if (s.k === 'ball') { s.x += s.vx; s.y += s.vy; s.vy -= .0055; if (s.y < .3) { s.y = .3; s.vy = .085; s.vx *= .8; } if (Math.abs(s.x) > 4.6) s.vx *= -1; if (Math.abs(s.x - v.x) < .55 && s.y > v.y - .1 && s.y < v.y + 2.1 && hurt(S, vi, 84, { stun: 58, kx: .03, big: 1 })) s.dead = 1; }
       else if (['tsunami', 'void', 'feast'].includes(s.k)) { s.x += s.vx; if (!s.did && (v.x - s.x) * Math.sign(s.vx) < (s.k === 'void' ? .9 : .7)) { s.did = 1; hurt(S, vi, s.k === 'void' ? 285 : s.k === 'feast' ? 278 : 268, { stun: 44, kx: .17, ky: .12, dir: Math.sign(s.vx), big: 1, w: .1, u: 1 }); } if (Math.abs(s.x) > 9) s.dead = 1; }
@@ -168,7 +179,7 @@ const Core = (() => {
     if (S.phase !== 'fight' || S.cine) return 0; const a = S.p[i], v = S.p[1 - i], dx = v.x - a.x, d = Math.abs(dx), to = dx > 0 ? IN.R : IN.L, off = dx > 0 ? IN.L : IN.R;
     m.tap = (m.tap || 0) + 1; if (m.wait > 0) { m.wait--; return (m.hold || 0) | (m.mash > 0 && m.mash-- && m.tap % 6 < 2 ? IN.A : 0); }
     m.wait = [16, 9, 5][lv] + Math.floor(R() * [16, 8, 4][lv]); m.hold = 0; m.mash = 0;
-    if (a.ult >= 100 && R() < [.1, .35, .6][lv]) return IN.S3;
+    if (a.ult >= 100 && (a.skin !== 'maid' || d < 1.9) && R() < [.1, .35, .6][lv]) return IN.S3;
     const danger = S.shots.some(s => s.o !== i && Math.abs(s.x - a.x) < 1.7), ready = k => a.cd[k] <= 0, go = [.35, .6, .85][lv], S_ = [IN.S1, IN.S2, IN.S3], n = a.skin;
     if (danger && R() < [.25, .6, .9][lv]) { m.wait = 20; m.hold = IN.B; return IN.B; }
     if (d < 1.9 && ['atk', 'skill'].includes(v.act) && a.gd > 25 && R() < [.12, .4, .7][lv]) { m.wait = 12; m.hold = IN.B; return IN.B; }
@@ -178,6 +189,7 @@ const Core = (() => {
       if (n === 'normal') { if (ready(1) && d > 1.5) return use(1); if (ready(0) && d > 1.2) return use(0); }
       if (n === 'ink') { if (ready(1) && d > 1.8) return use(1); if (ready(0) && d < 2.6) return use(0); }
       if (n === 'marshal') { if (ready(1) && d < 3) return use(1); if (ready(0)) return use(0); }
+      if (n === 'maid') { if (ready(1) && d < 1.8) return use(1); if (ready(0) && d > 1.2) return use(0); }
       if (n === 'volt') { if (ready(0) && d < 3.2) return use(0); if (ready(1) && d > 1.2) return use(1); }
       if (n === 'duo') { if (ready(1) && d < 1.9) return use(1); if (ready(0) && d > 1) return use(0); }
       if (n === 'chef') { if (ready(0) && d < 2.1) return use(0); if (ready(1) && d > 1 && d < 3.8) return use(1); }

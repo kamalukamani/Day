@@ -32,7 +32,7 @@ function shortsTexture() {
 const SK = { cy: .17, cz: -.40, rx: .455, top: .60, bot: .47, rz: .60 }; // skull ellipsoid, face height = 1
 
 function buildHead(face, ink, style) {
-  const chef = style === 'chef', short = style === 'marshal' || chef || style === 'duo', volt = style === 'volt', neon = style === 'neon' || volt;
+  const chef = style === 'chef', short = style === 'marshal' || chef || style === 'duo' || style === 'maid', volt = style === 'volt', neon = style === 'neon' || volt;
   const g = new THREE.Group();
   const tex = new THREE.Texture(); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
   const im = new Image(); im.onload = () => { tex.image = im; tex.needsUpdate = true; }; im.src = face.img;
@@ -124,6 +124,10 @@ function buildHead(face, ink, style) {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(.50, .475, .34, 32), w); b.position.y = .06; h.add(b); const r2 = new THREE.Mesh(new THREE.CylinderGeometry(.505, .495, .07, 32), toon('#d8301f')); r2.position.y = -.07; h.add(r2);
     for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, p = new THREE.Mesh(new THREE.SphereGeometry(.27, 16, 12), w); p.position.set(Math.cos(a) * .36, .40, Math.sin(a) * .36); h.add(p); } const t = new THREE.Mesh(new THREE.SphereGeometry(.42, 20, 14), w); t.position.y = .47; h.add(t);
   }
+  if (style === 'maid') { // frilled headband
+    const w = toon('#ffffff'), b = new THREE.Mesh(new THREE.TorusGeometry(.53, .04, 8, 40, Math.PI), w); b.scale.y = 1.16; b.position.set(0, .16, -.28); g.add(b);
+    for (let i = 0; i < 11; i++) { const a = .55 + i * .204, p = new THREE.Mesh(new THREE.SphereGeometry(.085, 12, 8), w); p.scale.z = .55; p.position.set(Math.cos(a) * .56, .16 + Math.sin(a) * .56 * 1.18, -.27); g.add(p); }
+  }
   if (volt) { // goggles pushed up on the forehead
     const st = new THREE.Mesh(new THREE.TorusGeometry(.5, .035, 8, 40), toon('#15151c')); st.scale.set(1, 1.2, 1); st.rotation.x = Math.PI / 2 - .32; st.position.set(0, .50, -.36); g.add(st);
     for (const s of [-1, 1]) { const r2 = new THREE.Mesh(new THREE.TorusGeometry(.115, .035, 10, 26), toon('#2c3038')), l = new THREE.Mesh(new THREE.SphereGeometry(.11, 18, 12), new THREE.MeshBasicMaterial({ color: '#c8ff4a' })); for (const m of [r2, l]) { m.position.set(s * .15, .69, .20); m.rotation.set(-.35, s * .3, 0); g.add(m); } l.scale.z = .4; }
@@ -145,9 +149,9 @@ function buildWok() {
   b.position.y = .11; r.rotation.x = Math.PI / 2; const h = new THREE.Mesh(new THREE.CylinderGeometry(.022, .026, .3, 10), toon('#8a5228')); h.rotation.z = Math.PI / 2 - .2; h.position.set(.42, .03, 0); g.add(b, r, h); return g;
 }
 function buildHero(kind) {
-  const ink = kind === 'ink', mar = kind === 'marshal', neon = kind === 'neon', chef = kind === 'chef', volt = kind === 'volt', duo = kind === 'duo', long = ink || mar || neon || chef || volt || duo, face = FACES[ink ? 'b' : mar ? 'c' : chef ? 'd' : volt ? 'e' : duo ? 'f' : 'a'], H = new THREE.Group(), J = {};
+  const ink = kind === 'ink', mar = kind === 'marshal', neon = kind === 'neon', chef = kind === 'chef', volt = kind === 'volt', duo = kind === 'duo', maid = kind === 'maid', long = ink || mar || neon || chef || volt || duo || maid, face = FACES[ink ? 'b' : mar ? 'c' : chef || maid ? 'd' : volt ? 'e' : duo ? 'f' : 'a'], H = new THREE.Group(), J = {};
   const skinC = '#' + face.skin.map((v, i) => Math.min(255, Math.round(v * (ink ? 1 : [.93, .86, .82][i]))).toString(16).padStart(2, '0')).join('');
-  const skin = toon(ink ? '#ffffff' : skinC), shirt = toon(ink ? '#17171b' : mar ? '#20232f' : neon ? '#34235f' : chef ? '#fbfaf4' : volt ? '#24343a' : duo ? '#fff1c9' : '#f6f3ea'), trim = toon(ink ? '#17171b' : mar ? '#0c0d12' : neon ? '#22e0ff' : chef ? '#20202a' : volt ? '#b6ff2e' : duo ? '#f0b02c' : '#1f6fe5'), sleeve = mar || neon || volt || duo ? shirt : skin;
+  const skin = toon(ink ? '#ffffff' : skinC), shirt = toon(ink ? '#17171b' : mar ? '#20232f' : neon ? '#34235f' : chef ? '#fbfaf4' : maid ? '#262633' : volt ? '#24343a' : duo ? '#fff1c9' : '#f6f3ea'), trim = toon(ink ? '#17171b' : mar ? '#0c0d12' : neon ? '#22e0ff' : chef ? '#20202a' : maid ? '#16161e' : volt ? '#b6ff2e' : duo ? '#f0b02c' : '#1f6fe5'), sleeve = mar || neon || volt || duo || maid ? shirt : skin;
   const pants = long ? chef ? toon('#ffffff', { map: checkTexture() }) : toon(ink ? '#24242b' : mar ? '#2b2f3d' : volt ? '#15191f' : duo ? '#f3dfa6' : '#1b1430') : toon('#ffffff', { map: shortsTexture() });
   const M = (geo, mat, par, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); par.add(m); return m; };
   const G = (par, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); par.add(o); return o; };
@@ -211,6 +215,15 @@ function buildHero(kind) {
     const ap = M(new THREE.CylinderGeometry(.215, .27, .46, 28, 1, true, -1.35, 2.7), red, J.hips, 0, -.17, .012); ap.material = red.clone(); ap.material.side = THREE.DoubleSide; ap.scale.set(1.12, 1, .84); const be = M(new THREE.CylinderGeometry(.205, .205, .05, 28, 1, true), dark, J.hips, 0, .06, 0); be.scale.set(1.13, 1, .82); M(new THREE.BoxGeometry(.13, .1, .012), gold, J.hips, 0, -.16, .222);
     const w = buildWok(); w.position.set(.02, .28, -.17); w.rotation.set(-Math.PI / 2, 0, 0); w.rotation.order = 'YXZ'; w.scale.setScalar(.95); J.spine.add(w);
     for (const n of ['R', 'L']) { M(new THREE.CylinderGeometry(.074, .072, .05, 18), shirt, J['el' + n], 0, -.02, 0); J['sh' + n].scale.set(1.2, 1.04, 1.2); } torso.scale.set(1.24, 1, .84);
+  }
+  if (maid) { // classic long dress: covered from collar to ankle
+    const w = toon('#ffffff', { side: THREE.DoubleSide }), dk = toon('#262633', { side: THREE.DoubleSide }), rb = toon('#3f8fe0');
+    const sk = M(new THREE.LatheGeometry([[.19, .06], [.225, -.03], [.28, -.2], [.335, -.42], [.385, -.70]].map(a => new THREE.Vector2(a[0], a[1])), 36), dk, J.hips); sk.scale.set(1.1, 1, .92);
+    const hem = M(new THREE.TorusGeometry(.385, .02, 8, 48), w, J.hips, 0, -.69, 0); hem.rotation.x = Math.PI / 2; hem.scale.set(1.1, .92, 1);
+    const ap = M(new THREE.CylinderGeometry(.215, .372, .58, 26, 1, true, -.85, 1.7), w, J.hips, 0, -.26, .012); ap.scale.set(1.1, 1, .94); for (let i = 0; i < 9; i++) { const a = -.8 + i * .2; M(new THREE.SphereGeometry(.04, 10, 8), w, J.hips, Math.sin(a) * .41, -.55, Math.cos(a) * .352); }
+    const bib = []; for (let i = 0; i < 7; i++) { const v = chest(0, .42 - i * .055, 1, .012); const b = M(new THREE.BoxGeometry(.17, .06, .012), w, J.spine, v.x, v.y, v.z); bib.push(b); } for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const v = chest(s * (.10 + i * .012), .16 + i * .065, 1, .014); M(new THREE.SphereGeometry(.03, 10, 8), w, J.spine, v.x, v.y, v.z); }
+    const co = M(new THREE.TorusGeometry(.105, .028, 8, 26), w, J.spine, 0, .60, .005); co.rotation.x = Math.PI / 2 - .15; for (const s of [-1, 1]) { const b = M(new THREE.ConeGeometry(.035, .08, 8), rb, J.spine, s * .042, .515, .165); b.rotation.z = s * 1.57; const k = M(new THREE.ConeGeometry(.09, .2, 8), w, J.hips, s * .11, .06, -.2); k.rotation.z = s * 1.4; } M(new THREE.SphereGeometry(.02, 10, 8), rb, J.spine, 0, .515, .172);
+    for (const n of ['R', 'L']) M(new THREE.CylinderGeometry(.056, .053, .05, 16), w, J['el' + n], 0, -.22, 0);
   }
   if (volt) {
     const lime = new THREE.MeshBasicMaterial({ color: '#b6ff2e' }), sc = toon('#ff5a2e', { side: THREE.DoubleSide }), t = M(new THREE.TorusGeometry(.125, .05, 12, 28), sc, J.spine, 0, .59, .0); t.rotation.x = Math.PI / 2 - .2;
